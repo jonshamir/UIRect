@@ -16,7 +16,7 @@ namespace UIRect
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
-    public class UIRectRawImage : RawImage, IUIRect
+    public class UIRectRawImage : RawImage, IUIRect, ISerializationCallbackReceiver
     {
         #region Public Properties
 
@@ -40,6 +40,14 @@ namespace UIRect
         // Bevel
         public float bevelWidth = 0;
         public float bevelStrength = 1;
+
+        #endregion
+
+        #region Serialization
+
+        // Converts spreads saved before 0.3 (half-size units) to CSS units; see UIRectShadowMigration.
+        void ISerializationCallbackReceiver.OnBeforeSerialize() { }
+        void ISerializationCallbackReceiver.OnAfterDeserialize() => UIRectShadowMigration.MigrateSpread(shadows);
 
         #endregion
 

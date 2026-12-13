@@ -132,7 +132,7 @@ namespace UIRect.Tests.Editor
             Assert.AreEqual(1, _uiRect.shadows.Count, "Legacy single shadow must migrate into the list.");
             Assert.AreEqual(Color.green, _uiRect.shadows[0].color);
             Assert.AreEqual(12f, _uiRect.shadows[0].size);
-            Assert.AreEqual(2f, _uiRect.shadows[0].spread);
+            Assert.AreEqual(1f, _uiRect.shadows[0].spread, "Legacy spread is in pre-0.3 half-size units; CSS units halve it.");
             Assert.AreEqual(new Vector3(1, -2, 0), _uiRect.shadows[0].offset);
             Assert.IsFalse(_uiRect.shadows[0].isInner);
         }

@@ -27,4 +27,14 @@ float3 sdgRoundedBox(in float2 position, in float2 size, float4 radius)
                 s*((g>0.0) ? q / l : ((w.x>w.y) ? float2(1,0) : float2(0,1))));
 }
 
+// One pixel's extent along the SDF gradient, in the SDF's units, padded 10 %: (|∂p/∂x·g| + |∂p/∂y·g|)·1.1,
+// with p the position the SDF was evaluated at and g its unit gradient (sdgRoundedBox(...).yz). Equals
+// fwidth(dist)·1.1 where the SDF is smooth, but stays one pixel on the medial axis (where the gradient
+// turns and fwidth(dist) doubles), and since p is affine across the triangle it doesn't depend on
+// coarse vs fine derivatives, so GPUs agree. Uses derivatives: call it before any branch or clip().
+float sdfPixelWidth(float2 p, float2 g)
+{
+    return (abs(dot(ddx(p), g)) + abs(dot(ddy(p), g))) * 1.1;
+}
+
 #endif // UIRECT_SDF_INCLUDED

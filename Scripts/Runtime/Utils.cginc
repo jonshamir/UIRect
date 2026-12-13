@@ -34,10 +34,52 @@ float4 overlayColors(float4 cb, float4 ca)
     return alpha > 0 ? float4(rgb / alpha, alpha) : 0;
 }
 
-float2 parallaxMapping(float2 texCoords, float3 viewDir, float height)
+// Exact piecewise sRGB transfer functions (IEC 61966-2-1). pow(2.2) differs most in dark tones,
+// where the GPU's exact sRGB encode on output then crushes them (authored 25/255 rendered ~19/255).
+float3 srgbToLinear(float3 c)
 {
-    float2 p = viewDir.xy / viewDir.z * height;
-    return texCoords - p;
+    c = max(c, 0.0);
+    float3 lo = c / 12.92;
+    float3 hi = pow((c + 0.055) / 1.055, 2.4);
+    return float3(c.r <= 0.04045 ? lo.r : hi.r,
+                  c.g <= 0.04045 ? lo.g : hi.g,
+                  c.b <= 0.04045 ? lo.b : hi.b);
+}
+
+float3 linearToSrgb(float3 c)
+{
+    c = max(c, 0.0);
+    float3 lo = c * 12.92;
+    float3 hi = 1.055 * pow(c, 1.0 / 2.4) - 0.055;
+    return float3(c.r <= 0.0031308 ? lo.r : hi.r,
+                  c.g <= 0.0031308 ? lo.g : hi.g,
+                  c.b <= 0.0031308 ? lo.b : hi.b);
+}
+
+// Hermite ramp t²(3 − 2t), t = saturate((x − edge0) / (edge1 − edge0)). Unlike smoothstep (undefined
+// in GLSL/Metal/SPIR-V for edge0 >= edge1), it is defined for reversed edges, and equal edges become a
+// step at edge0 instead of a divide by zero.
+float smoothRamp(float edge0, float edge1, float x)
+{
+    float d = edge1 - edge0;
+    float safeD = abs(d) < 1e-6 ? (d < 0.0 ? -1e-6 : 1e-6) : d;
+    float t = saturate((x - edge0) / safeD);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+// Corner radius of a box grown by spread s (CSS backgrounds-3): growing a small radius by the full
+// spread would round square corners, so radii under s grow by s·(1 + (r/s − 1)³); a zero radius stays
+// zero. Shrinking (s < 0) just subtracts, clamped at 0.
+float4 spreadRadius(float4 r, float s)
+{
+    if (s < 0.0)
+        return max(r + s, 0.0);
+    float4 ratio = r / max(s, 1e-6) - 1.0;
+    float4 grown = r + s * (1.0 + ratio * ratio * ratio);
+    return float4(r.x < s ? grown.x : r.x + s,
+                  r.y < s ? grown.y : r.y + s,
+                  r.z < s ? grown.z : r.z + s,
+                  r.w < s ? grown.w : r.w + s);
 }
 
 #endif // UIRECT_UTILS_INCLUDED

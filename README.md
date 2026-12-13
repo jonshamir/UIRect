@@ -119,6 +119,14 @@ uiRect.Style = cardStyle;
 An element can have any number of shadows, outer or inner (`isInner = true`, like CSS `box-shadow: inset`).
 List index 0 is drawn topmost; outer shadows always render behind the fill and inner shadows on top of it.
 
+Shadow values follow CSS `box-shadow`: `size` is the blur radius, and `spread` grows the shadow by that much
+on every side. A negative spread shrinks it, which keeps a soft shadow tucked under the element (Tailwind's
+`shadow-lg` is `offset = (0, -10, 0), size = 15, spread = -3`).
+
+> **Upgrading from 0.2:** spread used to grow the shadow by half its value per side. Spreads saved in scenes
+> and prefabs are converted automatically and look the same, but spreads set from code (`UIRectShadow`,
+> `UIRectShadowStyle`) now render twice as large: halve them to keep the old look.
+
 Any style attributes that are not included (or `null`) will not be overwritten, inspired by CSS.
 All properties in `UIRectStyle` are nullable (`Color?`, `float?`, etc.), allowing partial style updates:
 

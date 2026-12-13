@@ -76,8 +76,8 @@ namespace UIRect.Tests
             // Shadow quad is emitted first (renders behind the fill), so its verts are indices 0-3.
             var shadowVert = VertexAt(vh, 0);
 
-            Assert.AreEqual(shadowSpread, shadowVert.uv3.z, 1e-4f,
-                "Shadow quad must carry its spread in uv3.z; the shader reads uv3.z as shadowSpread. " +
+            Assert.AreEqual(shadowSpread * 2f, shadowVert.uv3.z, 1e-4f,
+                "Shadow quad must carry its spread, doubled into pos-space, in uv3.z; the shader reads uv3.z as shadowSpread. " +
                 "Packing bevelStrength here makes bevelStrength leak into the shadow shape.");
         }
 
@@ -107,8 +107,54 @@ namespace UIRect.Tests
 
             Assert.AreEqual((int)BoxRenderMode.InnerShadow, Mathf.RoundToInt(innerVert.uv3.x),
                 "Inner-shadow quad must pack BoxRenderMode.InnerShadow in uv3.x.");
-            Assert.AreEqual(innerShadowSpread, innerVert.uv3.z, 1e-4f,
-                "Inner-shadow quad must carry its spread in uv3.z.");
+            Assert.AreEqual(innerShadowSpread * 2f, innerVert.uv3.z, 1e-4f,
+                "Inner-shadow quad must carry its spread, doubled into pos-space, in uv3.z.");
+        }
+
+        // Width of the quad starting at vertex `first` (AddBaseQuad order: BL, TL, TR, BR).
+        private static Vector2 QuadSize(VertexHelper vh, int first)
+        {
+            Vector3 bl = VertexAt(vh, first).position;
+            Vector3 tr = VertexAt(vh, first + 2).position;
+            return new Vector2(tr.x - bl.x, tr.y - bl.y);
+        }
+
+        [Test]
+        public void Populate_ShadowQuad_GrowsByCssSpreadPlusBlurSupport()
+        {
+            // CSS spread grows each side by the full value: 100 + 2·5 local units, plus 3σ of blur per side
+            // (σ = size / 2 local) and the 1-unit antialiasing margin per side.
+            var p = BaseParams(new UIRectShadow { color = Color.black, size = 4f, spread = 5f });
+
+            var vh = new VertexHelper();
+            AddBaseQuad(vh, p.size);
+            UIRectRenderer.Populate(vh, p);
+
+            Vector2 size = QuadSize(vh, 0);
+            float expected = 100f + 2f * 5f + 3f * 4f + 2f;
+            Assert.AreEqual(expected, size.x, 1e-3f);
+            Assert.AreEqual(expected, size.y, 1e-3f);
+        }
+
+        [Test]
+        public void Populate_ShadowQuad_NegativeSpreadShrinksButNeverInverts()
+        {
+            var p = BaseParams(new UIRectShadow { color = Color.black, size = 4f, spread = -3f });
+            p.size = new Vector2(100, 20);
+
+            var vh = new VertexHelper();
+            AddBaseQuad(vh, p.size);
+            UIRectRenderer.Populate(vh, p);
+            Vector2 shrunk = QuadSize(vh, 0);
+            Assert.AreEqual(100f - 6f + 12f + 2f, shrunk.x, 1e-3f, "A negative spread shrinks the quad by 2·|spread|.");
+
+            p.shadows = new List<UIRectShadow> { new UIRectShadow { color = Color.black, size = 4f, spread = -500f } };
+            vh = new VertexHelper();
+            AddBaseQuad(vh, p.size);
+            UIRectRenderer.Populate(vh, p);
+            Vector2 collapsed = QuadSize(vh, 0);
+            Assert.AreEqual(12f + 2f, collapsed.x, 1e-3f, "The box shrinks at most to nothing; the blur support remains.");
+            Assert.AreEqual(12f + 2f, collapsed.y, 1e-3f);
         }
 
         [Test]

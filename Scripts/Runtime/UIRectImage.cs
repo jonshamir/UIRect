@@ -46,10 +46,12 @@ namespace UIRect
         [SerializeField, HideInInspector] private Vector3 shadowOffset = new Vector2(0, -5);
 
         // Override (not shadow) Image's ISerializationCallbackReceiver hook so its base logic still runs;
-        // chain base, then convert any legacy single-shadow data into the `shadows` list.
+        // chain base, then convert pre-0.3 spreads to CSS units and any legacy single-shadow data into the
+        // `shadows` list (which converts its own spread, so it runs after MigrateSpread).
         public override void OnAfterDeserialize()
         {
             base.OnAfterDeserialize();
+            UIRectShadowMigration.MigrateSpread(shadows);
             UIRectShadowMigration.Migrate(ref hasShadow, shadowColor, shadowSize, shadowSpread,
                 shadowOffset, shadows);
         }
