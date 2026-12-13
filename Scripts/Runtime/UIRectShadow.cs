@@ -19,7 +19,12 @@ namespace UIRect
         /// <summary>Blur radius.</summary>
         [Min(0)] public float size;
 
-        [Min(0)] public float spread;
+        /// <summary>
+        /// Spread, CSS semantics: grows (or, negative, shrinks) the shadow's box by this much on every
+        /// side. For inner shadows a positive spread shrinks the hole, as CSS <c>inset</c> does.
+        /// </summary>
+        public float spread;
+
         public Vector3 offset;
 
         // Struct field initializers aren't available on this C# version, so new entries start here.
@@ -31,7 +36,7 @@ namespace UIRect
         };
 
         /// <summary>A shadow with no blur, no spread, and no offset draws nothing and is skipped by the renderer.</summary>
-        public bool IsVisible => size > 0 || spread > 0 || offset != Vector3.zero;
+        public bool IsVisible => size > 0 || spread != 0 || offset != Vector3.zero;
 
         public static UIRectShadow Lerp(in UIRectShadow a, in UIRectShadow b, float t) => new UIRectShadow
         {

@@ -249,8 +249,11 @@ namespace UIRect
 
             Vector4 uv1 = new Vector4(size.x, size.y, inv.packedRadii.x, inv.packedRadii.y);
             Vector4 uv2 = new Vector4(packedFillColor, inv.packedBorderColor, effectWidth, borderAlignOffset);
+            // The shader works in pos-space, twice local units, so a CSS spread (the full value per side)
+            // packs doubled.
+            float packedSpread = spread * 2f;
             // uv3.z: bevelStrength for fill quads, spread for shadow quads.
-            float strengthOrSpread = renderMode == BoxRenderMode.Shadow ? spread : p.bevelStrength;
+            float strengthOrSpread = renderMode == BoxRenderMode.Shadow ? packedSpread : p.bevelStrength;
             Vector4 uv3 = new Vector4((int)renderMode, p.bevelWidth, strengthOrSpread, 0);
 
             // Inner shadows reuse the unused border/bevel slots for spread and 3D offset
@@ -258,19 +261,27 @@ namespace UIRect
             if (renderMode == BoxRenderMode.InnerShadow)
             {
                 uv2 = new Vector4(packedFillColor, innerOffset.z, effectWidth, innerOffset.x);
-                uv3 = new Vector4((int)renderMode, 0, spread, innerOffset.y);
+                uv3 = new Vector4((int)renderMode, 0, packedSpread, innerOffset.y);
             }
 
-            float quadSizeOffset = borderAlignOffset * effectWidth;
+            // Growth of the quad's full size, in local units (= growth per side in pos-space).
+            Vector2 quadSizeOffset = Vector2.one * (borderAlignOffset * effectWidth);
             if (renderMode == BoxRenderMode.Shadow)
-                // ±3σ blur support (the shader's early-out bound); smaller clips the shadow
-                quadSizeOffset = effectWidth * 3f + spread;
+            {
+                // The spread box (which a negative spread shrinks, at most to nothing) plus its ±3σ blur
+                // support (the shader's early-out bound); smaller clips the shadow. +2 leaves a local unit
+                // per side for the antialiasing tail: at zero blur the coverage reaches half a pixel past
+                // the box.
+                quadSizeOffset = new Vector2(
+                    effectWidth * 3f + Mathf.Max(packedSpread, -size.x) + 2f,
+                    effectWidth * 3f + Mathf.Max(packedSpread, -size.y) + 2f);
+            }
             else if (renderMode == BoxRenderMode.InnerShadow)
-                quadSizeOffset = 0; // inner shadow lives inside the fill footprint
+                quadSizeOffset = Vector2.zero; // inner shadow lives inside the fill footprint
 
             Vector3 offsetScale = new Vector3(
-                (quadSizeOffset + size.x) / size.x,
-                (quadSizeOffset + size.y) / size.y,
+                (quadSizeOffset.x + size.x) / size.x,
+                (quadSizeOffset.y + size.y) / size.y,
                 1);
 
             if (baseVertCount > verts.Length)

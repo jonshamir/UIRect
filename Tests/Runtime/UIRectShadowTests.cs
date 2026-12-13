@@ -31,6 +31,7 @@ namespace UIRect.Tests
         {
             Assert.IsTrue(new UIRectShadow { size = 1 }.IsVisible);
             Assert.IsTrue(new UIRectShadow { spread = 1 }.IsVisible);
+            Assert.IsTrue(new UIRectShadow { spread = -1 }.IsVisible, "Negative spread is a visible shadow too.");
             Assert.IsTrue(new UIRectShadow { offset = new Vector3(0, -2, 0) }.IsVisible);
         }
 

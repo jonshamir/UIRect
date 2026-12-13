@@ -22,8 +22,9 @@ float4x4 _ClipToLocal;
 float roundedClipCoverage(float2 clipPos)
 {
     float2 local = mul(_ClipToLocal, float4(clipPos, 0.0, 1.0)).xy;
-    float  dist  = sdgRoundedBox(local, _ClipRectHalfSize, _ClipRectRadii).x;
-    return saturate(0.5 - dist / max(fwidth(dist), 1e-5));
+    float3 sdg   = sdgRoundedBox(local, _ClipRectHalfSize, _ClipRectRadii);
+    // Pixel width from the analytic gradient, not fwidth(dist), which doubles where the SDF folds
+    return saturate(0.5 - sdg.x / max(sdfPixelWidth(local, sdg.yz), 1e-5));
 }
 
 #endif // UIRECT_ROUNDED_CLIP_INCLUDED
