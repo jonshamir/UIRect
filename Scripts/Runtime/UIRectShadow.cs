@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace UIRect
 {
@@ -24,14 +23,7 @@ namespace UIRect
         /// Spread, CSS semantics: grows (or, negative, shrinks) the shadow's box by this much on every
         /// side. For inner shadows a positive spread shrinks the hole, as CSS <c>inset</c> does.
         /// </summary>
-        public float spread { get => _spread; set => _spread = value; }
-
-        // Serialized under a new name so pre-0.3 data, whose `spread` grew the box by only half the value
-        // per side, binds to _legacySpread instead and can be converted (see UIRectShadowMigration.MigrateSpread).
-        [SerializeField, Tooltip("Grows the shadow by this much on every side (CSS spread). Negative shrinks it.")]
-        internal float _spread;
-        [SerializeField, HideInInspector, FormerlySerializedAs("spread")]
-        internal float _legacySpread;
+        public float spread;
 
         public Vector3 offset;
 
@@ -76,41 +68,10 @@ namespace UIRect
             {
                 color = color,
                 size = size,
-                spread = spread * 0.5f, // legacy units: see MigrateSpread
+                spread = spread,
                 offset = offset,
             });
             hasShadow = false;
-        }
-
-        /// <summary>
-        /// Converts spreads saved before 0.3, which grew the shadow by half their value per side, to CSS
-        /// units (the full value per side), halving them so saved scenes look the same. Old data's
-        /// <c>spread</c> key binds to the hidden legacy field; it is cleared on conversion and persisted as 0
-        /// on the next save, so this is idempotent. Shadows built in code never set the legacy field, so they
-        /// are never touched.
-        /// </summary>
-        public static void MigrateSpread(List<UIRectShadow> shadows)
-        {
-            if (shadows == null)
-                return;
-
-            for (int i = 0; i < shadows.Count; i++)
-            {
-                UIRectShadow s = shadows[i];
-                if (s._legacySpread == 0)
-                    continue;
-                s._spread = s._legacySpread * 0.5f;
-                s._legacySpread = 0;
-                shadows[i] = s;
-            }
-        }
-
-        /// <summary>Test hook: a shadow as pre-0.3 data deserializes, with its spread in the legacy field.</summary>
-        internal static UIRectShadow WithLegacySpread(UIRectShadow s, float legacySpread)
-        {
-            s._spread = 0;
-            s._legacySpread = legacySpread;
-            return s;
         }
     }
 }

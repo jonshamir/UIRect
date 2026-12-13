@@ -80,7 +80,7 @@ namespace UIRect.Tests
             Assert.AreEqual(2, shadows.Count);
             Assert.AreEqual(Color.green, shadows[0].color, "Legacy shadow must be inserted at the front (topmost).");
             Assert.AreEqual(12f, shadows[0].size);
-            Assert.AreEqual(1f, shadows[0].spread, "Legacy spread is in half-size units; CSS units halve it.");
+            Assert.AreEqual(2f, shadows[0].spread);
             Assert.AreEqual(new Vector3(1, -2, 0), shadows[0].offset);
             Assert.IsFalse(shadows[0].isInner);
             Assert.AreEqual(Color.red, shadows[1].color, "Existing entries must be preserved after the migrated one.");
@@ -107,49 +107,6 @@ namespace UIRect.Tests
             UIRectShadowMigration.Migrate(ref hasShadow, Color.green, 12f, 2f, Vector3.one, shadows);
 
             Assert.AreEqual(1, shadows.Count, "hasShadow is the idempotence guard; a second call must be a no-op.");
-        }
-
-        [Test]
-        public void MigrateSpread_LegacySpread_IsHalvedIntoCssUnits()
-        {
-            var shadows = new List<UIRectShadow>
-            {
-                UIRectShadowMigration.WithLegacySpread(UIRectShadow.Default, 10f),
-                UIRectShadowMigration.WithLegacySpread(UIRectShadow.Default, 0f),
-            };
-
-            UIRectShadowMigration.MigrateSpread(shadows);
-
-            Assert.AreEqual(5f, shadows[0].spread, "Pre-0.3 spread grew the box by half its value per side.");
-            Assert.AreEqual(0f, shadows[1].spread);
-            Assert.AreEqual(10f, shadows[0].size, "Other fields must be untouched.");
-        }
-
-        [Test]
-        public void MigrateSpread_CalledTwice_HalvesOnce()
-        {
-            var shadows = new List<UIRectShadow> { UIRectShadowMigration.WithLegacySpread(UIRectShadow.Default, 8f) };
-
-            UIRectShadowMigration.MigrateSpread(shadows);
-            UIRectShadowMigration.MigrateSpread(shadows);
-
-            Assert.AreEqual(4f, shadows[0].spread, "The cleared legacy field is the idempotence guard.");
-        }
-
-        [Test]
-        public void MigrateSpread_CodeBuiltShadow_IsUntouched()
-        {
-            var shadows = new List<UIRectShadow> { new UIRectShadow { size = 4, spread = 6 } };
-
-            UIRectShadowMigration.MigrateSpread(shadows);
-
-            Assert.AreEqual(6f, shadows[0].spread, "Spreads set through the property are already CSS units.");
-        }
-
-        [Test]
-        public void MigrateSpread_NullList_IsNoOp()
-        {
-            Assert.DoesNotThrow(() => UIRectShadowMigration.MigrateSpread(null));
         }
     }
 }

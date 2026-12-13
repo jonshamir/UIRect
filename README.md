@@ -123,9 +123,8 @@ Shadow values follow CSS `box-shadow`: `size` is the blur radius, and `spread` g
 on every side. A negative spread shrinks it, which keeps a soft shadow tucked under the element (Tailwind's
 `shadow-lg` is `offset = (0, -10, 0), size = 15, spread = -3`).
 
-> **Upgrading from 0.2:** spread used to grow the shadow by half its value per side. Spreads saved in scenes
-> and prefabs are converted automatically and look the same, but spreads set from code (`UIRectShadow`,
-> `UIRectShadowStyle`) now render twice as large: halve them to keep the old look.
+> **Upgrading from 0.2:** spread used to grow the shadow by half its value per side, so existing spreads
+> (in scenes, prefabs and code) now render twice as large. Halve them to keep the old look.
 
 Any style attributes that are not included (or `null`) will not be overwritten, inspired by CSS.
 All properties in `UIRectStyle` are nullable (`Color?`, `float?`, etc.), allowing partial style updates:

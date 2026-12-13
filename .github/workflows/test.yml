@@ -11,6 +11,10 @@ jobs:
     name: Test on Unity ${{ matrix.unity-version }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # game-ci posts results as a check run, which needs checks: write on the token.
+    permissions:
+      checks: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:

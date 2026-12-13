@@ -217,7 +217,7 @@ namespace UIRect
             SerializedProperty isInner = element.FindPropertyRelative("isInner");
             SerializedProperty color = element.FindPropertyRelative("color");
             SerializedProperty size = element.FindPropertyRelative("size");
-            SerializedProperty spread = element.FindPropertyRelative("_spread");
+            SerializedProperty spread = element.FindPropertyRelative("spread");
 
             // Keep Vector3 fields on a single line even in a narrow inspector.
             bool wideMode = EditorGUIUtility.wideMode;
@@ -298,7 +298,7 @@ namespace UIRect
             element.FindPropertyRelative("isInner").boolValue = defaults.isInner;
             element.FindPropertyRelative("color").colorValue = defaults.color;
             element.FindPropertyRelative("size").floatValue = defaults.size;
-            element.FindPropertyRelative("_spread").floatValue = defaults.spread;
+            element.FindPropertyRelative("spread").floatValue = defaults.spread;
             element.FindPropertyRelative("offset").vector3Value = defaults.offset;
         }
 
